@@ -151,6 +151,82 @@ test('creating a post sends accounts, media, schedule and platform options', asy
 	});
 });
 
+const PLATFORMS = ['bluesky', 'facebook', 'instagram', 'linkedin', 'telegram', 'tiktok', 'youtube'];
+
+test('every live platform can be connected and used as a filter', async () => {
+	const selectors = JSON.parse(JSON.stringify(node.description.properties))
+		.flatMap((p) => [p, ...(p.type === 'collection' ? p.options : [])])
+		.filter((p) => p.name === 'platform');
+	assert.equal(selectors.length, 3);
+	for (const selector of selectors)
+		assert.deepEqual(
+			selector.options.map((o) => o.value),
+			PLATFORMS,
+		);
+	for (const platform of PLATFORMS) {
+		const { ctx, calls } = context('account', 'createConnectLink', { params: { platform } });
+		await node.execute.call(ctx);
+		assert.deepEqual(calls[0].options.body, { platform });
+	}
+});
+
+test('each platform option reaches the API under its own platform', async () => {
+	const { ctx, calls } = context('post', 'create', {
+		params: {
+			postFields: {
+				blueskyLanguages: 'en, es',
+				facebookStory: true,
+				facebookFeed: false,
+				instagramCollaborators: 'one, two',
+				instagramTrial: 'auto',
+				linkedinVisibility: 'connections',
+				linkedinTitle: '',
+				slideshowSeconds: 3,
+				slideshowMusic: 'none',
+				telegramSilent: true,
+				youtubeTitle: 'Morning routine',
+				youtubePrivacy: 'unlisted',
+				youtubeTags: 'ugc, skincare',
+				youtubeNotifySubscribers: false,
+			},
+		},
+	});
+	await node.execute.call(ctx);
+	assert.deepEqual(calls[0].options.body.options, {
+		bluesky: { langs: ['en', 'es'] },
+		facebook: { feed: false, story: true },
+		instagram: { collaborators: ['one', 'two'], trial: 'auto' },
+		linkedin: { visibility: 'connections' },
+		slideshow_video: { music: 'none', slide_seconds: 3 },
+		telegram: { silent: true },
+		youtube: {
+			notify_subscribers: false,
+			privacy: 'unlisted',
+			tags: ['ugc', 'skincare'],
+			title: 'Morning routine',
+		},
+	});
+});
+
+test('every platform field in the node is sent to the API', async () => {
+	const fields = node.description.properties
+		.find((p) => p.name === 'postFields')
+		.options.filter((f) => !['externalId', 'scheduledAt'].includes(f.name));
+	for (const field of fields) {
+		const value = field.type === 'string' ? 'value' : field.default;
+		const { ctx, calls } = context('post', 'create', {
+			params: { postFields: { [field.name]: value } },
+		});
+		await node.execute.call(ctx);
+		const sent = Object.values(calls[0].options.body.options ?? {});
+		assert.equal(sent.length, 1, field.name);
+		assert.equal(Object.keys(sent[0]).length, 1, field.name);
+	}
+	const { ctx, calls } = context('post', 'create');
+	await node.execute.call(ctx);
+	assert.equal(calls[0].options.body.options, undefined);
+});
+
 test('a campaign preview sends dry_run and the schedule settings', async () => {
 	const { ctx, calls } = context('campaign', 'create', {
 		params: {

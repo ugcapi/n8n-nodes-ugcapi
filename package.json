@@ -1,7 +1,7 @@
 {
 	"name": "n8n-nodes-ugcapi",
-	"version": "1.0.0",
-	"description": "Publish and schedule UGC videos, slideshows and images to TikTok and Instagram with the UGC API REST API.",
+	"version": "1.1.0",
+	"description": "Social media posting node for n8n: publish and schedule videos, slideshows and images to TikTok, Instagram, Facebook, YouTube, LinkedIn, Bluesky and Telegram with UGC API.",
 	"license": "MIT",
 	"homepage": "https://ugcapi.dev",
 	"keywords": [
@@ -9,9 +9,16 @@
 		"n8n",
 		"ugcapi",
 		"ugc",
+		"social-media",
+		"social-media-scheduler",
+		"social-media-automation",
 		"tiktok",
 		"instagram",
-		"social-media",
+		"facebook",
+		"youtube-shorts",
+		"linkedin",
+		"bluesky",
+		"telegram",
 		"scheduling"
 	],
 	"author": {

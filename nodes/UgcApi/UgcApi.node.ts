@@ -36,40 +36,167 @@ const id = (value: unknown, name: string, ctx: IExecuteFunctions): string => {
 	return encodeURIComponent(text);
 };
 
+const PLATFORM_NAMES: Record<string, string> = {
+	bluesky: 'Bluesky',
+	facebook: 'Facebook',
+	instagram: 'Instagram',
+	linkedin: 'LinkedIn',
+	telegram: 'Telegram',
+	tiktok: 'TikTok',
+	youtube: 'YouTube',
+};
+const platformOptions = Object.entries(PLATFORM_NAMES).map(([value, name]) => ({ name, value }));
+
+/** Node field → platform and API option. Booleans are sent only when the user adds the field. */
+const OPTION_FIELDS: Array<[field: string, platform: string, key: string]> = [
+	['blueskyAltText', 'bluesky', 'alt_text'],
+	['blueskyLanguages', 'bluesky', 'langs'],
+	['facebookAiGenerated', 'facebook', 'ai_generated'],
+	['facebookAsReel', 'facebook', 'as_reel'],
+	['facebookFeed', 'facebook', 'feed'],
+	['facebookStory', 'facebook', 'story'],
+	['facebookStorySlides', 'facebook', 'story_slides'],
+	['instagramAiGenerated', 'instagram', 'ai_generated'],
+	['instagramAltText', 'instagram', 'alt_text'],
+	['instagramAsReel', 'instagram', 'as_reel'],
+	['instagramCollaborators', 'instagram', 'collaborators'],
+	['instagramCoverUrl', 'instagram', 'cover_url'],
+	['instagramFeed', 'instagram', 'feed'],
+	['instagramGrid', 'instagram', 'grid'],
+	['instagramStory', 'instagram', 'story'],
+	['instagramStorySlides', 'instagram', 'story_slides'],
+	['instagramTrial', 'instagram', 'trial'],
+	['linkedinAltText', 'linkedin', 'alt_text'],
+	['linkedinTitle', 'linkedin', 'title'],
+	['linkedinVisibility', 'linkedin', 'visibility'],
+	['slideshowMusic', 'slideshow_video', 'music'],
+	['slideshowSeconds', 'slideshow_video', 'slide_seconds'],
+	['telegramSilent', 'telegram', 'silent'],
+	['tiktokAiGenerated', 'tiktok', 'ai_generated'],
+	['tiktokAllowComment', 'tiktok', 'allow_comment'],
+	['tiktokAllowDuet', 'tiktok', 'allow_duet'],
+	['tiktokAllowStitch', 'tiktok', 'allow_stitch'],
+	['tiktokAsVideo', 'tiktok', 'as_video'],
+	['tiktokAutoMusic', 'tiktok', 'auto_music'],
+	['tiktokBrandedContent', 'tiktok', 'branded_content'],
+	['tiktokDraft', 'tiktok', 'draft'],
+	['tiktokPrivacy', 'tiktok', 'privacy'],
+	['tiktokTitle', 'tiktok', 'title'],
+	['tiktokYourBrand', 'tiktok', 'your_brand'],
+	['youtubeAiGenerated', 'youtube', 'ai_generated'],
+	['youtubeMadeForKids', 'youtube', 'made_for_kids'],
+	['youtubeNotifySubscribers', 'youtube', 'notify_subscribers'],
+	['youtubePrivacy', 'youtube', 'privacy'],
+	['youtubeTags', 'youtube', 'tags'],
+	['youtubeTitle', 'youtube', 'title'],
+];
+/** Comma-separated in the node, a list in the API. */
+const LIST_FIELDS = new Set(['blueskyLanguages', 'instagramCollaborators', 'youtubeTags']);
+
 /** Platform options for a post, from the node's flat fields. */
 function postOptions(fields: IDataObject): IDataObject | undefined {
-	const tiktok: IDataObject = {};
-	const instagram: IDataObject = {};
-	if (fields.tiktokPrivacy) tiktok.privacy = fields.tiktokPrivacy;
-	if (fields.tiktokTitle) tiktok.title = fields.tiktokTitle;
-	for (const [field, key] of [
-		['tiktokAllowComment', 'allow_comment'],
-		['tiktokAllowDuet', 'allow_duet'],
-		['tiktokAllowStitch', 'allow_stitch'],
-		['tiktokDraft', 'draft'],
-		['tiktokYourBrand', 'your_brand'],
-		['tiktokBrandedContent', 'branded_content'],
-		['tiktokAiGenerated', 'ai_generated'],
-		['tiktokAutoMusic', 'auto_music'],
-	])
-		if (typeof fields[field] === 'boolean') tiktok[key] = fields[field];
-	if (typeof fields.instagramStory === 'boolean') instagram.story = fields.instagramStory;
-	if (typeof fields.instagramFeed === 'boolean') instagram.feed = fields.instagramFeed;
-	if (typeof fields.instagramGrid === 'boolean') instagram.grid = fields.instagramGrid;
-	if (fields.instagramStorySlides) instagram.story_slides = fields.instagramStorySlides;
 	const options: IDataObject = {};
-	if (Object.keys(tiktok).length) options.tiktok = tiktok;
-	if (Object.keys(instagram).length) options.instagram = instagram;
+	for (const [field, platform, key] of OPTION_FIELDS) {
+		const raw = fields[field];
+		const value = LIST_FIELDS.has(field) ? splitList(String(raw ?? '')) : raw;
+		if (value === undefined || value === null || value === '') continue;
+		if (Array.isArray(value) && !value.length) continue;
+		options[platform] = { ...(options[platform] as IDataObject | undefined), [key]: value };
+	}
 	return Object.keys(options).length ? options : undefined;
 }
 
 const postOptionFields = [
+	{
+		displayName: 'Bluesky Alt Text',
+		name: 'blueskyAltText',
+		type: 'string' as const,
+		default: '',
+		description: 'Describes the images or video for screen readers',
+	},
+	{
+		displayName: 'Bluesky Languages',
+		name: 'blueskyLanguages',
+		type: 'string' as const,
+		placeholder: 'en, es',
+		default: '',
+		description: 'Language codes for the post, comma-separated',
+	},
 	{
 		displayName: 'External ID',
 		name: 'externalId',
 		type: 'string' as const,
 		default: '',
 		description: 'Your own reference for this post, returned with it and usable as a filter',
+	},
+	{
+		displayName: 'Facebook AI-Generated Content',
+		name: 'facebookAiGenerated',
+		type: 'boolean' as const,
+		default: false,
+		description: 'Whether to add the AI-generated label to a Facebook Reel or video Story',
+	},
+	{
+		displayName: 'Facebook Feed Post',
+		name: 'facebookFeed',
+		type: 'boolean' as const,
+		default: true,
+		description:
+			'Whether to publish the Reel or photo post. Turn off with Facebook Story on to post the Story alone.',
+	},
+	{
+		displayName: 'Facebook Slideshow as Reel',
+		name: 'facebookAsReel',
+		type: 'boolean' as const,
+		default: false,
+		description:
+			'Whether to post a slideshow as a Reel made from the slides instead of a photo post',
+	},
+	{
+		displayName: 'Facebook Story',
+		name: 'facebookStory',
+		type: 'boolean' as const,
+		default: false,
+		description: "Whether to also post the media to the Page's Story",
+	},
+	{
+		displayName: 'Facebook Story Slides',
+		name: 'facebookStorySlides',
+		type: 'options' as const,
+		options: [
+			{ name: 'All Slides', value: 'all' },
+			{ name: 'First Slide', value: 'first' },
+		],
+		default: 'all',
+		description: 'For slideshows posted as a Story: one frame per slide, or the first slide only',
+	},
+	{
+		displayName: 'Instagram AI-Generated Content',
+		name: 'instagramAiGenerated',
+		type: 'boolean' as const,
+		default: false,
+		description: 'Whether to label the Instagram post as AI-generated',
+	},
+	{
+		displayName: 'Instagram Alt Text',
+		name: 'instagramAltText',
+		type: 'string' as const,
+		default: '',
+		description: 'Describes an image or carousel for screen readers and search',
+	},
+	{
+		displayName: 'Instagram Collaborators',
+		name: 'instagramCollaborators',
+		type: 'string' as const,
+		default: '',
+		description: 'Up to 3 usernames to invite as co-authors, comma-separated',
+	},
+	{
+		displayName: 'Instagram Cover URL',
+		name: 'instagramCoverUrl',
+		type: 'string' as const,
+		default: '',
+		description: 'Public HTTPS URL of the cover image for a Reel',
 	},
 	{
 		displayName: 'Instagram Feed Post',
@@ -85,6 +212,13 @@ const postOptionFields = [
 		type: 'boolean' as const,
 		default: true,
 		description: 'Whether a Reel also appears in the profile grid',
+	},
+	{
+		displayName: 'Instagram Slideshow as Reel',
+		name: 'instagramAsReel',
+		type: 'boolean' as const,
+		default: false,
+		description: 'Whether to post a slideshow as a Reel made from the slides instead of a carousel',
 	},
 	{
 		displayName: 'Instagram Story',
@@ -105,11 +239,78 @@ const postOptionFields = [
 		description: 'For slideshows posted as a Story: one frame per slide, or the first slide only',
 	},
 	{
+		displayName: 'Instagram Trial Reel',
+		name: 'instagramTrial',
+		type: 'options' as const,
+		options: [
+			{ name: 'Share Automatically if It Performs Well', value: 'auto' },
+			{ name: 'Share Manually in the App', value: 'manual' },
+		],
+		default: 'auto',
+		description:
+			'Show a Reel to non-followers first. Needs 1,000 or more followers; otherwise it posts normally.',
+	},
+	{
+		displayName: 'LinkedIn Alt Text',
+		name: 'linkedinAltText',
+		type: 'string' as const,
+		default: '',
+		description: 'Describes the images for screen readers',
+	},
+	{
+		displayName: 'LinkedIn Video Title',
+		name: 'linkedinTitle',
+		type: 'string' as const,
+		default: '',
+		description: 'Title shown with a LinkedIn video',
+	},
+	{
+		displayName: 'LinkedIn Visibility',
+		name: 'linkedinVisibility',
+		type: 'options' as const,
+		options: [
+			{ name: 'Anyone', value: 'public' },
+			{ name: 'Connections Only', value: 'connections' },
+		],
+		default: 'public',
+		description: 'Who can see the LinkedIn post',
+	},
+	{
 		displayName: 'Scheduled At',
 		name: 'scheduledAt',
 		type: 'dateTime' as const,
 		default: '',
 		description: 'When to publish. Leave empty to publish now.',
+	},
+	{
+		displayName: 'Slideshow Video Music',
+		name: 'slideshowMusic',
+		type: 'options' as const,
+		options: [
+			{ name: 'Automatic', value: 'auto' },
+			{ name: 'Chill', value: 'chill' },
+			{ name: 'Dramatic', value: 'dramatic' },
+			{ name: 'No Music', value: 'none' },
+			{ name: 'Playful', value: 'playful' },
+			{ name: 'Upbeat', value: 'upbeat' },
+		],
+		default: 'auto',
+		description: 'Music for a slideshow posted as a video, such as a YouTube Short',
+	},
+	{
+		displayName: 'Slideshow Video Seconds per Slide',
+		name: 'slideshowSeconds',
+		type: 'number' as const,
+		typeOptions: { minValue: 1, maxValue: 10, numberPrecision: 1 },
+		default: 2.5,
+		description: 'How long each slide shows when a slideshow is posted as a video (1–10)',
+	},
+	{
+		displayName: 'Telegram Silent',
+		name: 'telegramSilent',
+		type: 'boolean' as const,
+		default: false,
+		description: 'Whether to send the Telegram post without a notification',
 	},
 	{
 		displayName: 'TikTok AI-Generated Content',
@@ -184,11 +385,66 @@ const postOptionFields = [
 		description: "Whether the post promotes the creator's own business",
 	},
 	{
+		displayName: 'TikTok Slideshow as Video',
+		name: 'tiktokAsVideo',
+		type: 'boolean' as const,
+		default: false,
+		description:
+			'Whether to post a slideshow as a video made from the slides instead of a photo post',
+	},
+	{
 		displayName: 'TikTok Title',
 		name: 'tiktokTitle',
 		type: 'string' as const,
 		default: '',
 		description: 'Title for a TikTok photo post (up to 90 characters)',
+	},
+	{
+		displayName: 'YouTube AI-Generated Content',
+		name: 'youtubeAiGenerated',
+		type: 'boolean' as const,
+		default: false,
+		description: 'Whether to label the Short as altered or synthetic content',
+	},
+	{
+		displayName: 'YouTube Made for Kids',
+		name: 'youtubeMadeForKids',
+		type: 'boolean' as const,
+		default: false,
+		description: 'Whether the Short is made for kids',
+	},
+	{
+		displayName: 'YouTube Notify Subscribers',
+		name: 'youtubeNotifySubscribers',
+		type: 'boolean' as const,
+		default: true,
+		description: 'Whether subscribers are notified about the Short',
+	},
+	{
+		displayName: 'YouTube Privacy',
+		name: 'youtubePrivacy',
+		type: 'options' as const,
+		options: [
+			{ name: 'Private', value: 'private' },
+			{ name: 'Public', value: 'public' },
+			{ name: 'Unlisted', value: 'unlisted' },
+		],
+		default: 'public',
+		description: 'Who can see the Short',
+	},
+	{
+		displayName: 'YouTube Tags',
+		name: 'youtubeTags',
+		type: 'string' as const,
+		default: '',
+		description: 'Up to 30 keywords, comma-separated',
+	},
+	{
+		displayName: 'YouTube Title',
+		name: 'youtubeTitle',
+		type: 'string' as const,
+		default: '',
+		description: 'Up to 100 characters. Defaults to the first line of the caption.',
 	},
 ];
 
@@ -200,7 +456,8 @@ export class UgcApi implements INodeType {
 		group: ['output'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-		description: 'Publish and schedule UGC to TikTok and Instagram with UGC API',
+		description:
+			'Post and schedule videos, slideshows and images to TikTok, Instagram, Facebook, YouTube, LinkedIn, Bluesky and Telegram',
 		defaults: { name: 'UGC API' },
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],
@@ -233,8 +490,7 @@ export class UgcApi implements INodeType {
 					{
 						name: 'Create Connect Link',
 						value: 'createConnectLink',
-						description:
-							'Create a link a creator opens to connect their TikTok or Instagram account',
+						description: 'Create a link a creator opens to connect their social account',
 						action: 'Create a connect link',
 					},
 					{
@@ -264,12 +520,9 @@ export class UgcApi implements INodeType {
 				name: 'platform',
 				type: 'options',
 				required: true,
-				options: [
-					{ name: 'Instagram', value: 'instagram' },
-					{ name: 'TikTok', value: 'tiktok' },
-				],
+				options: platformOptions,
 				default: 'tiktok',
-				description: 'Instagram needs a Business or Creator account',
+				description: 'Where the creator signs in. Instagram needs a Business or Creator account.',
 				displayOptions: { show: { resource: ['account'], operation: ['createConnectLink'] } },
 			},
 			{
@@ -332,10 +585,7 @@ export class UgcApi implements INodeType {
 						displayName: 'Platform',
 						name: 'platform',
 						type: 'options',
-						options: [
-							{ name: 'Instagram', value: 'instagram' },
-							{ name: 'TikTok', value: 'tiktok' },
-						],
+						options: platformOptions,
 						default: 'tiktok',
 					},
 				],
@@ -568,7 +818,7 @@ export class UgcApi implements INodeType {
 				],
 				default: 'video',
 				description:
-					'Video becomes a TikTok video and Instagram Reel; a slideshow becomes a TikTok photo post and Instagram carousel',
+					'Video becomes a TikTok video, Reel or Short; a slideshow becomes a photo post, a carousel or, on YouTube, a Short. Each platform gets its own version.',
 				displayOptions: { show: { resource: ['post'], operation: ['create'] } },
 			},
 			{
@@ -651,10 +901,7 @@ export class UgcApi implements INodeType {
 						displayName: 'Platform',
 						name: 'platform',
 						type: 'options',
-						options: [
-							{ name: 'Instagram', value: 'instagram' },
-							{ name: 'TikTok', value: 'tiktok' },
-						],
+						options: platformOptions,
 						default: 'tiktok',
 					},
 					{
@@ -761,14 +1008,8 @@ export class UgcApi implements INodeType {
 			async getAccounts(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 				const response = await apiRequest(this, 'GET', '/v1/accounts');
 				const accounts = Array.isArray(response.data) ? (response.data as IDataObject[]) : [];
-				const names: Record<string, string> = {
-					facebook: 'Facebook',
-					instagram: 'Instagram',
-					tiktok: 'TikTok',
-					youtube: 'YouTube',
-				};
 				return accounts.map((account) => ({
-					name: `@${String(account.username)} (${names[String(account.platform)] ?? String(account.platform)})`,
+					name: `@${String(account.username)} (${PLATFORM_NAMES[String(account.platform)] ?? String(account.platform)})`,
 					value: String(account.id),
 				}));
 			},

@@ -35,11 +35,26 @@ Keys belong to your UGC API workspace and can post to its connected accounts and
 | Report   | Get Stats           | `GET /v1/stats`                     |
 | Report   | Get Usage           | `GET /v1/usage`                     |
 
-- **Post → Create** takes the accounts (picked from a list of your connected accounts), a format (video, slideshow or image), media URLs and a caption. Additional fields set a scheduled time, your own external ID, TikTok privacy, comments, duets, stitches, draft mode and content labels, and Instagram Story, grid and Story-slide options. A video becomes a TikTok video, an Instagram Reel, a Facebook Reel and a YouTube Short; a slideshow becomes a TikTok photo post, an Instagram carousel, a Facebook photo post and a Short with music. LinkedIn, Bluesky and Telegram accounts get the same media as a native post.
+- **Post → Create** takes the accounts (picked from a list of your connected accounts), a format (video, slideshow or image), media URLs and a caption. Additional fields set a scheduled time, your own external ID and the options of each platform (see below). A video becomes a TikTok video, an Instagram Reel, a Facebook Reel and a YouTube Short; a slideshow becomes a TikTok photo post, an Instagram carousel, a Facebook photo post and a Short with music. LinkedIn, Bluesky and Telegram accounts get the same media as a native post.
 - **Campaign → Create** spreads a JSON array of posts over accounts on a cadence (posts per day, every N days, local times and timezone). Turn on **Preview Only** to get the planned schedule and the credits it needs without creating anything.
 - **Media → Upload** takes a file from an input binary field (MP4 or MOV video, JPEG, PNG or WebP image, up to 300 MB) and returns a URL to use in Post → Create.
-- **Account → Create Connect Link** returns a link a creator opens to connect their TikTok or Instagram Business/Creator account. Store your own **External ID** on it to find the account later. Connect Facebook, YouTube, LinkedIn, Bluesky and Telegram in the [dashboard](https://ugcapi.dev/dashboard/accounts/); they then appear in the node's account list.
+- **Account → Create Connect Link** returns a link a creator opens to connect their TikTok, Instagram, Facebook Page, YouTube, LinkedIn, Bluesky or Telegram account. Store your own **External ID** on it to find the account later.
 - **Account → Get Creator Info** returns the TikTok nickname and the privacy levels the creator allows. TikTok asks apps to show these before posting.
+
+## Options per platform
+
+| Platform  | Additional fields in Post → Create                                                                                     |
+| --------- | ---------------------------------------------------------------------------------------------------------------------- |
+| TikTok    | Privacy, title, comments, duets, stitches, draft, auto music, slideshow as video, AI, brand and branded-content labels |
+| Instagram | Trial Reel, collaborators, cover, alt text, grid, Story and Story slides, slideshow as Reel, AI label                  |
+| Facebook  | Story and Story slides, slideshow as Reel, AI label                                                                    |
+| YouTube   | Title, privacy, tags, notify subscribers, made for kids, AI label                                                      |
+| LinkedIn  | Visibility, video title, alt text                                                                                      |
+| Bluesky   | Alt text, languages                                                                                                    |
+| Telegram  | Send without a notification                                                                                            |
+| Slideshow | Music and seconds per slide when a slideshow is posted as a video                                                      |
+
+Every field is optional. In a campaign, set the same options per post in the JSON. See [formats and options](https://ugcapi.dev/docs/formats-and-options/).
 
 ## Workflow behavior
 
@@ -53,7 +68,7 @@ Platform rules still apply: each network enforces its own limits, and Instagram 
 
 ## Example
 
-`examples/schedule-post.json` checks your credits, then schedules a TikTok and Instagram post for tomorrow. Import it with **Import from File** and pick your accounts.
+`examples/schedule-post.json` checks your credits, then schedules a video to the accounts you pick for tomorrow. Import it with **Import from File** and pick your accounts.
 
 ## Ideas for workflows
 
@@ -66,6 +81,11 @@ More in the [n8n and Make guide](https://ugcapi.dev/guides/ugc-api-for-n8n-and-m
 ## Compatibility
 
 Built with `@n8n/node-cli` 0.51.4 for n8n 1.x (`n8nNodesApiVersion` 1). Tested with Node.js 22 and 24.
+
+## Version history
+
+- **1.1.0:** Facebook Pages, YouTube, LinkedIn, Bluesky and Telegram in connect links, filters and options; Instagram trial Reels, collaborators, covers and alt text; slideshows as videos.
+- **1.0.0:** First release.
 
 ## Development and support
 
