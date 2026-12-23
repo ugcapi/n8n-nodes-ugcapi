@@ -1,6 +1,6 @@
-# UGC API for n8n
+# Social media posting node for n8n by UGC API
 
-Publish and schedule user-generated content to TikTok and Instagram from n8n with [UGC API](https://ugcapi.dev). Send a video, photo slideshow or image once; UGC API posts it to every connected account you choose, now or at a scheduled time. This community node calls the UGC API REST API (`https://ugcapi.dev/v1`) and returns its JSON responses.
+**Post and schedule videos, slideshows and images to TikTok, Instagram, Facebook, YouTube, LinkedIn, Bluesky and Telegram from one n8n node.** Send a file once and [UGC API](https://ugcapi.dev) posts it to every connected account you choose, fitted to each platform, now or at a scheduled time. This community node calls the UGC API REST API (`https://ugcapi.dev/v1`) and returns its JSON responses.
 
 ## Installation
 
@@ -8,11 +8,11 @@ Install `n8n-nodes-ugcapi` from **Settings → Community nodes** in your n8n ins
 
 ## Authentication
 
-1. Sign in at [ugcapi.dev/dashboard](https://ugcapi.dev/dashboard/). New accounts include 50 free posts.
+1. Sign in at [ugcapi.dev/dashboard](https://ugcapi.dev/dashboard/). New accounts include 10 free posts; plans start at $19 a month with unlimited posts.
 2. Create an API key under **API keys**. It starts with `ugc_live_` and is shown once.
 3. In n8n, create a **UGC API** credential and paste the key. n8n checks it against `GET /v1/usage`.
 
-Keys belong to your UGC API workspace and can post to its connected accounts and use its credits. Revoke a key in the dashboard at any time.
+Keys belong to your UGC API workspace and can post to its connected accounts and use its plan. Revoke a key in the dashboard at any time.
 
 ## Resources and operations
 
@@ -35,25 +35,33 @@ Keys belong to your UGC API workspace and can post to its connected accounts and
 | Report   | Get Stats           | `GET /v1/stats`                     |
 | Report   | Get Usage           | `GET /v1/usage`                     |
 
-- **Post → Create** takes the accounts (picked from a list of your connected accounts), a format (video, slideshow or image), media URLs and a caption. Additional fields set a scheduled time, your own external ID, TikTok privacy, comments, duets, stitches, draft mode and content labels, and Instagram Story, grid and Story-slide options. A video becomes a TikTok video and an Instagram Reel; a slideshow becomes a TikTok photo post and an Instagram carousel.
+- **Post → Create** takes the accounts (picked from a list of your connected accounts), a format (video, slideshow or image), media URLs and a caption. Additional fields set a scheduled time, your own external ID, TikTok privacy, comments, duets, stitches, draft mode and content labels, and Instagram Story, grid and Story-slide options. A video becomes a TikTok video, an Instagram Reel, a Facebook Reel and a YouTube Short; a slideshow becomes a TikTok photo post, an Instagram carousel, a Facebook photo post and a Short with music. LinkedIn, Bluesky and Telegram accounts get the same media as a native post.
 - **Campaign → Create** spreads a JSON array of posts over accounts on a cadence (posts per day, every N days, local times and timezone). Turn on **Preview Only** to get the planned schedule and the credits it needs without creating anything.
 - **Media → Upload** takes a file from an input binary field (MP4 or MOV video, JPEG, PNG or WebP image, up to 300 MB) and returns a URL to use in Post → Create.
-- **Account → Create Connect Link** returns a link a creator opens to connect their TikTok or Instagram Business/Creator account. Store your own **External ID** on it to find the account later.
+- **Account → Create Connect Link** returns a link a creator opens to connect their TikTok or Instagram Business/Creator account. Store your own **External ID** on it to find the account later. Connect Facebook, YouTube, LinkedIn, Bluesky and Telegram in the [dashboard](https://ugcapi.dev/dashboard/accounts/); they then appear in the node's account list.
 - **Account → Get Creator Info** returns the TikTok nickname and the privacy levels the creator allows. TikTok asks apps to show these before posting.
 
 ## Workflow behavior
 
 - Each input item produces its results as output items linked to that input. **Get Many** operations return one item per account, post or campaign.
 - **Get Many** offers **Return All** or a **Limit** (default 50). The node follows the API's pages itself; there are no cursor fields to manage.
-- Each published result uses one UGC API credit. Failed and cancelled results are refunded. Insufficient credits return HTTP 402 with the number needed.
+- Plans include unlimited posts. Without a plan, each published result uses one of your free posts, and failed or cancelled results are refunded. When none are left, the API returns HTTP 402.
 - Errors show the API's error code and message (for example `HTTP 402 insufficient_credits`) and never include the API key or request headers. Failed requests stop the workflow unless **Continue On Fail** is on.
 - Requests go only to `https://ugcapi.dev`, encode identifiers, and do not follow redirects.
 
-Platform rules still apply: TikTok and Instagram enforce their own limits, and Instagram requires a Business or Creator account. Facebook Pages and YouTube are not available yet.
+Platform rules still apply: each network enforces its own limits, and Instagram requires a Business or Creator account.
 
 ## Example
 
 `examples/schedule-post.json` checks your credits, then schedules a TikTok and Instagram post for tomorrow. Import it with **Import from File** and pick your accounts.
+
+## Ideas for workflows
+
+- Post every new video from Google Drive, Airtable or an AI video tool to all your accounts.
+- Turn a folder of slides into TikTok photo posts, Instagram carousels and YouTube Shorts.
+- Plan a week of UGC with **Preview Only**, send it to Slack for approval, then create the campaign.
+
+More in the [n8n and Make guide](https://ugcapi.dev/guides/ugc-api-for-n8n-and-make/).
 
 ## Compatibility
 
@@ -64,6 +72,7 @@ Built with `@n8n/node-cli` 0.51.4 for n8n 1.x (`n8nNodesApiVersion` 1). Tested w
 Run `npm ci --ignore-scripts`, `npm test` and `npm run review` to build, run the runtime tests, and check formatting, the official n8n linter (zero warnings) and the n8n community package scanner on source and compiled code.
 
 - Source: [ugcapi/n8n-nodes-ugcapi](https://github.com/ugcapi/n8n-nodes-ugcapi) · [Issues](https://github.com/ugcapi/n8n-nodes-ugcapi/issues)
+- More ways to connect: [MCP server](https://github.com/ugcapi/mcp-server) · [Claude plugin](https://github.com/ugcapi/plugin) · [Agent skill](https://github.com/ugcapi/agent-skill)
 - API docs: [ugcapi.dev/docs](https://ugcapi.dev/docs/quickstart/) · [Privacy](https://ugcapi.dev/privacy/) · Support: hello@ugcapi.dev
 
 MIT license.
